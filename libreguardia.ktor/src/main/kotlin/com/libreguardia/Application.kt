@@ -7,6 +7,7 @@ import com.libreguardia.db.configureFlyway
 import com.libreguardia.exception.configureStatusPages
 import com.libreguardia.repository.AbsenceRepository
 import com.libreguardia.repository.AcademicYearRepository
+import com.libreguardia.repository.PlaceRepository
 import com.libreguardia.validation.configureRequestValidation
 import com.libreguardia.repository.ScheduleRepository
 import com.libreguardia.repository.ServiceRepository
@@ -15,6 +16,7 @@ import com.libreguardia.repository.UserRepository
 import com.libreguardia.routing.configureRouting
 import com.libreguardia.service.AcademicYearService
 import com.libreguardia.service.AuthService
+import com.libreguardia.service.PlaceService
 import com.libreguardia.service.UserService
 import io.ktor.server.application.*
 import io.ktor.server.netty.*
@@ -61,6 +63,10 @@ fun Application.main() {
     val academicYearService = AcademicYearService(
         repository = academicYearRepository
     )
+    val placeRepository = PlaceRepository()
+    val placeService = PlaceService(
+        repository = placeRepository
+    )
 
     configureDatabase(
         url = dbUrl,
@@ -85,5 +91,6 @@ fun Application.main() {
         authService = authService,
         academicYearService = academicYearService,
         userService = userService,
+        placeService = placeService
     )
 }
