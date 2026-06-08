@@ -32,7 +32,8 @@ class UserService (
     private val absenceRepository: AbsenceRepository,
     private val serviceRepository: ServiceRepository,
     private val scheduleRepository: ScheduleRepository,
-    private val sessionRepository: SessionRepository
+    private val sessionRepository: SessionRepository,
+    private val notificationService: NotificationService? = null
 ) {
     suspend fun getAllUsers(): List<UserModel> =
         withTransaction { userRepository.getAll() }
@@ -69,25 +70,45 @@ class UserService (
     ): OperationResult {
         val errors = userCreateDTO.validate()
         if (errors.containsErrors()) return OperationResult.Error(errors)
-        return withTransaction {
+
+        // Capture plain password before hashing — only available at creation time
+        val plainPassword = userCreateDTO.password
+
+        val (result, savedUserUuid, savedUserEmail) = withTransaction {
             if (userRepository.isEmailTaken(
                     email = userCreateDTO.email
                 )
             ) {
                 errors[UserCreateField.EMAIL] = "Email already taken"
             }
-            if (errors.containsErrors()) return@withTransaction OperationResult.Error(errors)
+            if (errors.containsErrors()) return@withTransaction Triple(
+                OperationResult.Error(errors) as OperationResult, null as UUID?, null as String?
+            )
 
             val hashedPassword = bcryptHasher.hashToString(
                 BCRYPT_HASH_COST,
-                userCreateDTO.password.toCharArray()
+                plainPassword.toCharArray()
             )
             userRepository.save(
                 userCreateDTO = userCreateDTO,
                 hashedPassword = hashedPassword
             )
-            return@withTransaction OperationResult.Success()
+
+            // Retrieve the saved user UUID to propagate outside the transaction
+            val userUuid = userRepository.getUserUuid(userCreateDTO.email)
+            Triple(
+                OperationResult.Success() as OperationResult,
+                userUuid,
+                userCreateDTO.email
+            )
         }
+
+        // Send welcome email OUTSIDE the transaction — SMTP must not hold a DB transaction
+        if (result is OperationResult.Success && notificationService != null && savedUserUuid != null) {
+            notificationService.sendWelcomeEmail(savedUserUuid, savedUserEmail!!, plainPassword)
+        }
+
+        return result
     }
 
     //This is a partially clean example of how I should manage the validations in the service functions

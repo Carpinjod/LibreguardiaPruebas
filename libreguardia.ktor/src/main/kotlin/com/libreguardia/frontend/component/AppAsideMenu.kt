@@ -103,6 +103,11 @@ private val asideMenuOptions = listOf(
         path = "/schedule-template",
         roles = setOf(Role.ADMIN)
     ),
+    MenuOption(
+        name = "Notificaciones",
+        path = "/notification",
+        roles = setOf(Role.ADMIN)
+    ),
 )
 
 @OptIn(ExperimentalKtorApi::class)

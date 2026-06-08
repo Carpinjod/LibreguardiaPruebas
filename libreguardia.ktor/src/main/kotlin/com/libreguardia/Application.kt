@@ -38,9 +38,37 @@ fun Application.main() {
     val professionalFamilyRepository = ProfessionalFamilyRepository()
     val placeRepository = PlaceRepository()
 
+    // Email notification wiring — graceful degradation if config is missing
+    val notificationRepository = NotificationRepository()
+    val emailService: EmailService? = try {
+        val emailHost = config.property("email.host").getString()
+        val emailPort = config.property("email.port").getString().toInt()
+        val emailUsername = config.property("email.username").getString()
+        val emailPassword = config.property("email.password").getString()
+        val emailFromAddress = config.property("email.fromAddress").getString()
+        val emailFromName = config.property("email.fromName").getString()
+        EmailService(
+            smtpHost = emailHost,
+            smtpPort = emailPort,
+            smtpUsername = emailUsername,
+            smtpPassword = emailPassword,
+            fromAddress = emailFromAddress,
+            fromName = emailFromName
+        )
+    } catch (_: Exception) {
+        null
+    }
     val bcryptVerifyer: BCrypt.Verifyer = BCrypt.verifyer()
     val bcryptHasher: BCrypt.Hasher = BCrypt.withDefaults()
     val clock = Clock.System
+
+    val notificationService: NotificationService? = emailService?.let {
+        NotificationService(
+            emailService = it,
+            notificationRepository = notificationRepository,
+            clock = clock
+        )
+    }
 
     val userService = UserService(
         bcryptVerifyer = bcryptVerifyer,
@@ -50,7 +78,8 @@ fun Application.main() {
         absenceRepository = absenceRepository,
         serviceRepository = serviceRepository,
         scheduleRepository = scheduleRepository,
-        sessionRepository = sessionRepository
+        sessionRepository = sessionRepository,
+        notificationService = notificationService
     )
     val authService = AuthService(
         bcryptVerifyer = bcryptVerifyer,
@@ -121,6 +150,7 @@ fun Application.main() {
         zoneService = zoneService,
         placeTypeService = placeTypeService,
         professionalFamilyService = professionalFamilyService,
-        placeService = placeService
+        placeService = placeService,
+        notificationService = notificationService
     )
 }

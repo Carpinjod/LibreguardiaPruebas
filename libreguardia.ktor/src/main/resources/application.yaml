@@ -10,3 +10,10 @@ storage:
     user: "postgres"
     password: "libreguardia"
 #Implementar connection pool
+email:
+    host: "smtp.gmail.com"
+    port: "587"
+    username: "libreguardia@gmail.com"
+    password: "mgoetlbhmaatdkfx"
+    fromAddress: "libreguardia@gmail.com"
+    fromName: "LibreGuardia"

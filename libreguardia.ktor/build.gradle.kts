@@ -68,6 +68,8 @@ dependencies {
     implementation("org.jetbrains.exposed:exposed-migration-jdbc:1.1.1")
     implementation("at.favre.lib:bcrypt:0.10.2")
     implementation("io.ktor:ktor-client-resources:3.4.2")
+    implementation(libs.jakarta.mail.api)
+    implementation(libs.eclipse.angus.mail)
     testImplementation("org.testcontainers:testcontainers:2.0.4")
     testImplementation("org.testcontainers:testcontainers-postgresql:2.0.4")
     testImplementation(libs.ktor.server.test.host)
